@@ -115,7 +115,7 @@ namespace PedalDrumGrid
 
                 laneRow.Children.Add(new TextBlock
                 {
-                    Text = "Lane " + (lane + 1),
+                    Text = "Lane " + lane,   // 0-based, as the pattern editor numbers tracks (v1.8.2)
                     Width = 56,
                     VerticalAlignment = VerticalAlignment.Center
                 });
@@ -210,7 +210,8 @@ namespace PedalDrumGrid
                 Text = "Assign a wavetable wave per lane here (or load a .pdrumgrid.xml kit). " +
                        "The \u2192 Out picker routes each lane to a multi-out bus — point several " +
                        "lanes at the same bus to group them (e.g. all hats \u2192 Out 3). Out 0 is the " +
-                       "full mix. Triggers go in the pattern editor — one Trig column per lane, type 1 to hit."
+                       "full mix. Triggers go in the pattern editor — one Trigger column per lane, type 1 to hit. " +
+                       "Lane, Trigger and Track share one number: Lane 0 = Trigger 0 = Track 0."
             });
 
             Content = root;

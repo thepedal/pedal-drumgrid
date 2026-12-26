@@ -25,7 +25,7 @@ namespace PedalDrumGrid
     public class PedalDrumGridMachine : IBuzzMachine
     {
         // Single source of truth for the version (AboutWindow §1.3). Bump here.
-        internal const string Version = "1.8.1";
+        internal const string Version = "1.8.2";
 
         public const int LANES        = 16;
         public const int MUTE_OUTS    = 8;               // Mute Out 1..8 (outs 1..8 only)
@@ -213,7 +213,7 @@ namespace PedalDrumGrid
         //  PARAMETERS
         // =================================================================
         //  COLUMN LAYOUT in the pattern editor (left -> right):
-        //    [ Trig 1 .. Trig 16 ]   global switches  -> the trigger grid
+        //    [ Trigger 0 .. Trigger 15 ]   global switches  -> the trigger grid
         //    [ Swing  Swing Unit  Swing Phase  Humanize  Master Gain ]  other globals
         //    [ Mute Out 1 .. Mute Out 8 ]  bus mutes (v1.6.0, appended globals)
         //    [ per track: Velocity, Humanize Vel, Command 1, Argument 1, Command 2, Argument 2 ]
@@ -231,22 +231,27 @@ namespace PedalDrumGrid
         // ---- Trigger grid: 16 global switches, declared FIRST (leftmost). ---
         //  IsStateless -> pattern-only (no rack sliders, Core §25) and re-fires
         //  on consecutive steps (fast hats).
-        [ParameterDecl(Name = "Trig 1",  IsStateless = true, Description = "Lane 1 hit (1 = trigger)")]  public bool Trig1  { get => false; set => SetTrig(0,  value); }
-        [ParameterDecl(Name = "Trig 2",  IsStateless = true, Description = "Lane 2 hit (1 = trigger)")]  public bool Trig2  { get => false; set => SetTrig(1,  value); }
-        [ParameterDecl(Name = "Trig 3",  IsStateless = true, Description = "Lane 3 hit (1 = trigger)")]  public bool Trig3  { get => false; set => SetTrig(2,  value); }
-        [ParameterDecl(Name = "Trig 4",  IsStateless = true, Description = "Lane 4 hit (1 = trigger)")]  public bool Trig4  { get => false; set => SetTrig(3,  value); }
-        [ParameterDecl(Name = "Trig 5",  IsStateless = true, Description = "Lane 5 hit (1 = trigger)")]  public bool Trig5  { get => false; set => SetTrig(4,  value); }
-        [ParameterDecl(Name = "Trig 6",  IsStateless = true, Description = "Lane 6 hit (1 = trigger)")]  public bool Trig6  { get => false; set => SetTrig(5,  value); }
-        [ParameterDecl(Name = "Trig 7",  IsStateless = true, Description = "Lane 7 hit (1 = trigger)")]  public bool Trig7  { get => false; set => SetTrig(6,  value); }
-        [ParameterDecl(Name = "Trig 8",  IsStateless = true, Description = "Lane 8 hit (1 = trigger)")]  public bool Trig8  { get => false; set => SetTrig(7,  value); }
-        [ParameterDecl(Name = "Trig 9",  IsStateless = true, Description = "Lane 9 hit (1 = trigger)")]  public bool Trig9  { get => false; set => SetTrig(8,  value); }
-        [ParameterDecl(Name = "Trig 10", IsStateless = true, Description = "Lane 10 hit (1 = trigger)")] public bool Trig10 { get => false; set => SetTrig(9,  value); }
-        [ParameterDecl(Name = "Trig 11", IsStateless = true, Description = "Lane 11 hit (1 = trigger)")] public bool Trig11 { get => false; set => SetTrig(10, value); }
-        [ParameterDecl(Name = "Trig 12", IsStateless = true, Description = "Lane 12 hit (1 = trigger)")] public bool Trig12 { get => false; set => SetTrig(11, value); }
-        [ParameterDecl(Name = "Trig 13", IsStateless = true, Description = "Lane 13 hit (1 = trigger)")] public bool Trig13 { get => false; set => SetTrig(12, value); }
-        [ParameterDecl(Name = "Trig 14", IsStateless = true, Description = "Lane 14 hit (1 = trigger)")] public bool Trig14 { get => false; set => SetTrig(13, value); }
-        [ParameterDecl(Name = "Trig 15", IsStateless = true, Description = "Lane 15 hit (1 = trigger)")] public bool Trig15 { get => false; set => SetTrig(14, value); }
-        [ParameterDecl(Name = "Trig 16", IsStateless = true, Description = "Lane 16 hit (1 = trigger)")] public bool Trig16 { get => false; set => SetTrig(15, value); }
+        //  Numbered from 0 to match the host's Track 0..15 (v1.8.2; was "Trig 1".."Trig 16").
+        //  NEVER name these "Trig N" again: ReBuzz matches saved parameters by name, and treats
+        //  a missing name as a rename in place. "Trig 0".."Trig 15" would overlap the old names,
+        //  so an old song's "Trig 1" (lane 0) would land on lane 1. The new names must share
+        //  none of the old ones. The C# property names stay Trig1..16.
+        [ParameterDecl(Name = "Trigger 0",  IsStateless = true, Description = "Lane 0 hit (1 = trigger)")]  public bool Trig1  { get => false; set => SetTrig(0,  value); }
+        [ParameterDecl(Name = "Trigger 1",  IsStateless = true, Description = "Lane 1 hit (1 = trigger)")]  public bool Trig2  { get => false; set => SetTrig(1,  value); }
+        [ParameterDecl(Name = "Trigger 2",  IsStateless = true, Description = "Lane 2 hit (1 = trigger)")]  public bool Trig3  { get => false; set => SetTrig(2,  value); }
+        [ParameterDecl(Name = "Trigger 3",  IsStateless = true, Description = "Lane 3 hit (1 = trigger)")]  public bool Trig4  { get => false; set => SetTrig(3,  value); }
+        [ParameterDecl(Name = "Trigger 4",  IsStateless = true, Description = "Lane 4 hit (1 = trigger)")]  public bool Trig5  { get => false; set => SetTrig(4,  value); }
+        [ParameterDecl(Name = "Trigger 5",  IsStateless = true, Description = "Lane 5 hit (1 = trigger)")]  public bool Trig6  { get => false; set => SetTrig(5,  value); }
+        [ParameterDecl(Name = "Trigger 6",  IsStateless = true, Description = "Lane 6 hit (1 = trigger)")]  public bool Trig7  { get => false; set => SetTrig(6,  value); }
+        [ParameterDecl(Name = "Trigger 7",  IsStateless = true, Description = "Lane 7 hit (1 = trigger)")]  public bool Trig8  { get => false; set => SetTrig(7,  value); }
+        [ParameterDecl(Name = "Trigger 8",  IsStateless = true, Description = "Lane 8 hit (1 = trigger)")]  public bool Trig9  { get => false; set => SetTrig(8,  value); }
+        [ParameterDecl(Name = "Trigger 9",  IsStateless = true, Description = "Lane 9 hit (1 = trigger)")]  public bool Trig10 { get => false; set => SetTrig(9,  value); }
+        [ParameterDecl(Name = "Trigger 10", IsStateless = true, Description = "Lane 10 hit (1 = trigger)")] public bool Trig11 { get => false; set => SetTrig(10, value); }
+        [ParameterDecl(Name = "Trigger 11", IsStateless = true, Description = "Lane 11 hit (1 = trigger)")] public bool Trig12 { get => false; set => SetTrig(11, value); }
+        [ParameterDecl(Name = "Trigger 12", IsStateless = true, Description = "Lane 12 hit (1 = trigger)")] public bool Trig13 { get => false; set => SetTrig(12, value); }
+        [ParameterDecl(Name = "Trigger 13", IsStateless = true, Description = "Lane 13 hit (1 = trigger)")] public bool Trig14 { get => false; set => SetTrig(13, value); }
+        [ParameterDecl(Name = "Trigger 14", IsStateless = true, Description = "Lane 14 hit (1 = trigger)")] public bool Trig15 { get => false; set => SetTrig(14, value); }
+        [ParameterDecl(Name = "Trigger 15", IsStateless = true, Description = "Lane 15 hit (1 = trigger)")] public bool Trig16 { get => false; set => SetTrig(15, value); }
 
         void SetTrig(int lane, bool value)
         {

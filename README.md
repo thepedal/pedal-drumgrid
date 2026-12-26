@@ -1,13 +1,13 @@
 # Pedal DrumGrid
 
 A 16-lane multi-out drum-pattern sampler for ReBuzz. The trigger grid is 16
-global `Trig` switches in the pattern editor (type `1` to fire a hit); each lane
+global `Trigger` switches in the pattern editor (type `1` to fire a hit); each lane
 can be routed to its own or a shared multi-out for independent processing, plus
 per-lane Velocity, per-lane Humanize Vel, and two tracker-style **Command/Argument**
 effect columns (v1.1). Samples come from the ReBuzz wavetable (assigned per lane in the
 GUI) or from a self-contained `.pdrumgrid.xml` kit with embedded audio.
 
-Status: **v1.8.1** (wavetable lanes now sound after a song loads, see below) — **v1.8.0** (samples shared by several DrumGrids are saved once per song, see below) — **v1.7.0** (optional kit-file link: the song stores the kit path instead of the audio, see below) — **v1.6.1** (a muted out is now also silent in the out 0 mix) — **v1.6.0** (per-output mutes for outs 1..8; **parameter layout change**, see below) — **v1.5.4** (Master Gain range raised to 254, About command, see below) — **v1.5.3** (Master Gain now also scales the group buses, see below) — **v1.5.2** (trigger timing fix, see below; no parameter or state changes) — **v1.5**: multi-out triggering with **per-lane output routing** (group
+Status: **v1.8.2** (lanes and triggers numbered 0..15 like the tracks, see below) — **v1.8.1** (wavetable lanes now sound after a song loads, see below) — **v1.8.0** (samples shared by several DrumGrids are saved once per song, see below) — **v1.7.0** (optional kit-file link: the song stores the kit path instead of the audio, see below) — **v1.6.1** (a muted out is now also silent in the out 0 mix) — **v1.6.0** (per-output mutes for outs 1..8; **parameter layout change**, see below) — **v1.5.4** (Master Gain range raised to 254, About command, see below) — **v1.5.3** (Master Gain now also scales the group buses, see below) — **v1.5.2** (trigger timing fix, see below; no parameter or state changes) — **v1.5**: multi-out triggering with **per-lane output routing** (group
 several lanes onto one bus), grid-aware swing (`Swing Unit` 1/8 or 1/16),
 master `Humanize` (late-only timing on every hit) and **per-track `Humanize Vel`**
 (quieter-only velocity scatter on chosen lanes), kit load/save with embedded
@@ -25,8 +25,8 @@ deferred-trigger fade-cross (Tracker §4.2, §10).
 
 | Decision | Rationale (notes ref) |
 |---|---|
-| Trigger grid = **16 global switches** (`Trig 1..16`), one per lane | Track params are laid out track-major, so a track-param trigger interleaves with the per-track columns and can't form one adjacent block. As distinct globals the triggers sit together at the far left (Core §9 `bool`→Switch; §25 `IsStateless` = pattern-only) and **can't collide** in `parametersChanged`. Velocity + the Command/Argument columns stay track params → grouped per-track on the right. |
-| Column order: `[Trig 1..16][Swing  Swing Unit  Swing Phase  Humanize  Master Gain][Mute Out 1..8][per-track: Velocity  Humanize Vel  Command 1  Argument 1  Command 2  Argument 2]` | Globals render before the track section (Roster song-authoring facts). Triggers declared first → leftmost; wave assignment and output routing are GUI-only (not columns). The machine **auto-initialises to 16 pattern tracks** (UI-thread, one-shot, bump-up-only) so all per-lane columns are present out of the box — no manual "add track" step. |
+| Trigger grid = **16 global switches** (`Trigger 0..15`), one per lane | Track params are laid out track-major, so a track-param trigger interleaves with the per-track columns and can't form one adjacent block. As distinct globals the triggers sit together at the far left (Core §9 `bool`→Switch; §25 `IsStateless` = pattern-only) and **can't collide** in `parametersChanged`. Velocity + the Command/Argument columns stay track params → grouped per-track on the right. |
+| Column order: `[Trigger 0..15][Swing  Swing Unit  Swing Phase  Humanize  Master Gain][Mute Out 1..8][per-track: Velocity  Humanize Vel  Command 1  Argument 1  Command 2  Argument 2]` | Globals render before the track section (Roster song-authoring facts). Triggers declared first → leftmost; wave assignment and output routing are GUI-only (not columns). The machine **auto-initialises to 16 pattern tracks** (UI-thread, one-shot, bump-up-only) so all per-lane columns are present out of the box — no manual "add track" step. |
 | **Multi-out** via the `IList<Sample[]>` Work overload | Defining that overload sets `MULTI_IO` automatically (Tracker §12.1). Out 0 = full mix; outs 1..N = **group buses**; Master Gain scales all of them (v1.5.3) (Tracker §12.3). Each lane sums into one bus (default lane *i* → out *i*+1) and several lanes can share a bus (e.g. all hats → out 3). Routing is GUI-set and saved in both the kit and `MachineState`. `Work` renders/mixes only **active** lanes — idle lanes are skipped entirely. |
 | `OutputCount = LANES + 1` declared up front (static headroom) | Auto-syncing `OutputCount` to track count crashes on song reload when a saved connection references a channel ≥ current count (Tracker §12.2). Unconnected slots are `null` and cost nothing. |
 | **Velocity + Commands read from the firing lane's pvalue at trigger time** | The trigger is a global param consumed in `Work`; the track setters can land too late to affect the same-row hit (pattern cells looked like they did nothing). Fix: in `SetTrig`, read the firing lane's **own** Velocity and Command/Argument pvalues (Tracker §16.3) — the sequencer fills all row pvalues before any setter runs. Velocity is **held** (kept on `NoValue`); commands are **momentary** (None when `NoValue`). `Humanize Vel` is a second **held** track param read the same way, so velocity scatter can be set on individual lanes (just a snare, one hat) rather than globally. Guards: only while `Buzz.Playing`, and only for `lane < TrackCount` (beyond the real track count the `int[256]` slot is still `0`, not `NoValue`, and would clobber the held velocity to 0 → silent lane). Same-row multi-lane hits each read their own pvalue, so Core §14 collisions don't matter. |
@@ -38,7 +38,7 @@ deferred-trigger fade-cross (Tracker §4.2, §10).
 ### Open choices you may want to change
 - **Lane count.** Scaffold uses `LANES = 16` (→ `OutputCount = 17`), matching
   Tracker's `MAX_VOICES`. Drop to 8 if you want a tighter grid.
-- **Per-step columns.** 16 global `Trig` switches + per-lane `Velocity`
+- **Per-step columns.** 16 global `Trigger` switches + per-lane `Velocity`
   (byte 0–127), `Humanize Vel`, and two `Command`/`Argument` effect columns
   (v1.1, see below). Per-row pitch is now command `05` (the dedicated Pitch
   column was removed). v1.5 was meant to be the last release with breaking parameter
@@ -229,7 +229,7 @@ MIDI-bindable. Outs 9..16 have no mute.
   unmuting mid-sample lets the tail through.
 - The gain ramps over about 5 ms each way, so toggling never clicks.
 
-Column order is now `[Trig 1..16][Swing  Swing Unit  Swing Phase  Humanize
+Column order is now `[Trigger 0..15][Swing  Swing Unit  Swing Phase  Humanize
 Master Gain][Mute Out 1..8][per-track ...]`.
 
 **Compatibility: this changes the parameter layout.** The mutes are appended
@@ -242,6 +242,29 @@ fail to load. Open old songs on a patched ReBuzz, check the track columns, then
 save. Do not save a song that loaded with shifted columns: the shift becomes
 permanent. No `MachineState` or kit-format change. Songs saved with 1.6.0 do not
 load in 1.5.x.
+
+---
+
+## Lane and trigger numbering (v1.8.2)
+
+Lanes, triggers and tracks now share one number, 0..15: `Lane 0` in the GUI is
+`Trigger 0` and `Track 0` in the pattern editor. Before, lanes and triggers
+counted from 1 while ReBuzz counts tracks from 0. Outputs keep their numbers
+(out 0 is the full mix, `Mute Out 1..8` are unchanged), so by default Lane 0
+goes to Out 1.
+
+The columns are called `Trigger`, not `Trig`, on purpose. ReBuzz matches a
+song's saved parameters by name and treats a name that no longer exists as a
+rename in place. `Trig 0..15` would overlap the old `Trig 1..16`, and an old
+song's `Trig 1` would load one lane too high. `Trigger 0..15` shares no name with
+the old set, so every column stays where it was.
+
+**Compatibility.** Same parameters, types and order; no `MachineState` or
+kit-format change. Songs and kits load as before, and songs saved with 1.8.2
+load in 1.8.1. Two things that look parameters up by name need attention:
+patterns exported to XML by the Modern Pattern Editor before 1.8.2 (rename
+`Trig n` to `Trigger n-1` in the file), and any other machine that stores a
+`Trig` column of a DrumGrid as its target by name (assign it again).
 
 ---
 
